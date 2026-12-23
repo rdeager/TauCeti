@@ -29,6 +29,9 @@ the first map lifts to the mapping cocone of the second, and this lift `X₁ ⟶
 is a quasi-isomorphism. This is dual to Mathlib's `mappingCone.quasiIso_descShortComplex`, which
 compares the mapping cone of the first map with the third term.
 
+For a map `z : G ⟶ F⟦1⟧`, the maps `incShift` and `projShift` exhibit each term of `F` as a
+summand of the corresponding term of `mappingCocone z`. The off-diagonal block is `z`.
+
 ## Main results
 
 * `CochainComplex.mappingCocone.inl_v_fst_f_apply`, `inl_v_snd_v_apply`, `inr_v_fst_f_apply` and
@@ -592,6 +595,84 @@ lemma shiftFunctor_map_shiftIso_inv_comp_fst (φ : K ⟶ L) (a : ℤ) :
     Linear.units_smul_comp, Linear.comp_units_smul]
 
 end CochainComplex.mappingCocone
+
+noncomputable section ShiftedTarget
+
+namespace CochainComplex
+
+variable {C : Type*} [Category* C] [Preadditive C]
+
+open HomologicalComplex HomComplex
+
+namespace mappingCocone
+
+variable {F G : CochainComplex C ℤ} (z : G ⟶ F⟦(1 : ℤ)⟧) [HasHomotopyCofiber z]
+
+/-- The inclusion of the terms of `F` in the extension `mappingCocone z` of `G` by `F` given by a
+map `z : G ⟶ F⟦1⟧`. The sign makes the map `G ⟶ F⟦1⟧` in the differential equal to `z`. -/
+def incShift (n : ℤ) : F.X n ⟶ (mappingCocone z).X n :=
+  -(F.shiftFunctorObjXIso 1 (n + -1) n (by lia)).inv ≫ (inr z).val.v (n + -1) n (by lia)
+
+/-- The projection to the terms of `F` of the extension `mappingCocone z` of `G` by `F` given by a
+map `z : G ⟶ F⟦1⟧`. -/
+def projShift (n : ℤ) : (mappingCocone z).X n ⟶ F.X n :=
+  -(snd z).v n (n + -1) rfl ≫ (F.shiftFunctorObjXIso 1 (n + -1) n (by lia)).hom
+
+private lemma projShift_eq (n m : ℤ) (h : n + -1 = m) :
+    projShift z n = -(snd z).v n m h ≫ (F.shiftFunctorObjXIso 1 m n (by lia)).hom := by
+  subst h
+  rfl
+
+@[reassoc (attr := simp)]
+lemma incShift_projShift (n : ℤ) : incShift z n ≫ projShift z n = 𝟙 _ := by
+  simp [incShift, projShift]
+
+@[reassoc (attr := simp)]
+lemma inl_v_projShift (n : ℤ) : (inl z).v n n (add_zero n) ≫ projShift z n = 0 := by
+  simp [projShift]
+
+@[reassoc (attr := simp)]
+lemma incShift_fst_f (n : ℤ) : incShift z n ≫ (fst z).f n = 0 := by
+  simp [incShift]
+
+/-- The terms of the extension are the direct sums of the terms of `F` and `G`. -/
+lemma projShift_incShift_add (n : ℤ) :
+    projShift z n ≫ incShift z n + (fst z).f n ≫ (inl z).v n n (add_zero n) = 𝟙 _ := by
+  rw [← id_X z n (n + -1) rfl, add_comm]
+  simp [incShift, projShift]
+
+/-- The component of the differential of the extension with values in `F`. -/
+@[reassoc]
+lemma d_projShift (n : ℤ) :
+    (mappingCocone z).d n (n + 1) ≫ projShift z (n + 1) =
+      (fst z).f n ≫ z.f n ≫ (F.shiftFunctorObjXIso 1 n (n + 1) rfl).hom +
+        projShift z n ≫ F.d n (n + 1) := by
+  rw [projShift_eq z (n + 1) n (by lia), projShift_eq z n (n + -1) rfl, Preadditive.neg_comp,
+    Preadditive.comp_neg, ← Category.assoc, d_snd_v]
+  simp [add_comm]
+
+/-- The differential of the extension maps `G` to `F` by `z`. -/
+@[reassoc (attr := simp)]
+lemma inl_v_d_projShift (n : ℤ) :
+    (inl z).v n n (add_zero n) ≫ (mappingCocone z).d n (n + 1) ≫ projShift z (n + 1) =
+      z.f n ≫ (F.shiftFunctorObjXIso 1 n (n + 1) rfl).hom := by
+  simp [d_projShift]
+
+/-- The inclusion of `F` in the extension commutes with the projections of the differentials to
+`F`. -/
+@[reassoc (attr := simp)]
+lemma incShift_d_projShift (i j : ℤ) :
+    incShift z i ≫ (mappingCocone z).d i j ≫ projShift z j = F.d i j := by
+  by_cases h : i + 1 = j
+  · subst h
+    simp [d_projShift]
+  · simp [F.shape i j h, (mappingCocone z).shape i j h]
+
+end mappingCocone
+
+end CochainComplex
+
+end ShiftedTarget
 
 namespace CategoryTheory.NatTrans
 

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Exact.Basic
 public import Mathlib.LinearAlgebra.Dual.Defs
 public import Mathlib.LinearAlgebra.SymmetricAlgebra.Basic
 public import Mathlib.RingTheory.Ideal.Maps
@@ -271,6 +272,15 @@ theorem ker_map_of_surjective (f : M →ₗ[R] N) (hf : Function.Surjective f) :
     exact Ideal.Quotient.eq_zero_iff_mem.1 this.symm
   · rintro _ ⟨m, hm, rfl⟩
     simp [LinearMap.mem_ker.1 hm]
+
+/-- For a right exact sequence `P → M → N → 0`, the kernel of `Sym M → Sym N` is the ideal generated
+by the image of `P`. -/
+theorem ker_map_eq_span_of_exact {P : Type*} [AddCommGroup P] [Module R P] {σ : P →ₗ[R] M}
+    {p : M →ₗ[R] N} (hσp : Function.Exact σ p) (hp : Function.Surjective p) :
+    RingHom.ker (map R p : SymmetricAlgebra R M →+* SymmetricAlgebra R N) =
+      Ideal.span (Set.range (ι R M ∘ₗ σ)) := by
+  rw [ker_map_of_surjective p hp, hσp.linearMap_ker_eq, LinearMap.coe_range,
+    ← Set.range_comp, LinearMap.coe_comp]
 
 end SymmetricAlgebra
 

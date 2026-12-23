@@ -161,6 +161,26 @@ noncomputable def totalShortComplexSplitting
   id := total.hom_ext _ fun i₁ i₂ h ↦ by
     simpa [ιTotal_map, ιTotal_map_assoc] using (σ i₁ i₂).id =≫ S.X₂.ιTotal c₁₂ i₁ i₂ n h
 
+/-- On the term `(i₁, i₂)`, the retraction of `totalShortComplexSplitting` is that of `σ i₁ i₂`. -/
+@[reassoc (attr := simp)]
+lemma ιTotal_totalShortComplexSplitting_r
+    (σ : ∀ i₁ i₂, ((S.map (HomologicalComplex.eval _ c₁ i₁)).map
+      (HomologicalComplex.eval C c₂ i₂)).Splitting) (n : I₁₂) (i₁ : I₁) (i₂ : I₂)
+    (h : ComplexShape.π c₁ c₂ c₁₂ (i₁, i₂) = n) :
+    S.X₂.ιTotal c₁₂ i₁ i₂ n h ≫ (totalShortComplexSplitting c₁₂ S σ n).r =
+      (σ i₁ i₂).r ≫ S.X₁.ιTotal c₁₂ i₁ i₂ n h := by
+  simp [totalShortComplexSplitting]
+
+/-- On the term `(i₁, i₂)`, the section of `totalShortComplexSplitting` is that of `σ i₁ i₂`. -/
+@[reassoc (attr := simp)]
+lemma ιTotal_totalShortComplexSplitting_s
+    (σ : ∀ i₁ i₂, ((S.map (HomologicalComplex.eval _ c₁ i₁)).map
+      (HomologicalComplex.eval C c₂ i₂)).Splitting) (n : I₁₂) (i₁ : I₁) (i₂ : I₂)
+    (h : ComplexShape.π c₁ c₂ c₁₂ (i₁, i₂) = n) :
+    S.X₃.ιTotal c₁₂ i₁ i₂ n h ≫ (totalShortComplexSplitting c₁₂ S σ n).s =
+      (σ i₁ i₂).s ≫ S.X₂.ιTotal c₁₂ i₁ i₂ n h := by
+  simp [totalShortComplexSplitting]
+
 end Preadditive
 
 section Abelian

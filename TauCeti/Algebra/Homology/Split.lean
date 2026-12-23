@@ -65,6 +65,13 @@ need not be a homotopy equivalence.  This is the situation for complexes of free
 and it is what splits the Künneth short exact sequence.  This part only needs a category with zero
 morphisms and homology for `K`, rather than an abelian category.
 
+When only the homology splits off the cycles, the inclusion `s ≫ ι` of `K.homologyComplex` into
+`K` (`HomologicalComplex.fromHomologyComplex`) is still a quasi-isomorphism inducing the identity
+on homology.  In particular every complex with projective homology, bounded or not and with
+arbitrary terms, receives a quasi-isomorphism from its homology with zero differentials.  For the
+complex `ℤ ⟶ ℤ` given by multiplication by `2` there is no such quasi-isomorphism, since its
+homology `ℤ ⧸ 2` has no nonzero map to `ℤ`.
+
 The construction is the classical splitting.  Choose a retraction `r : Kᵢ ⟶ Zᵢ` of the inclusion
 `ι : Zᵢ ⟶ Kᵢ` and a section `s : Hᵢ ⟶ Zᵢ` of the projection `π : Zᵢ ⟶ Hᵢ`.  The chain maps are
 `s ≫ ι : Hᵢ ⟶ Kᵢ` and `r ≫ π : Kᵢ ⟶ Hᵢ`, and their composite on `H` is the identity.  For a
@@ -102,6 +109,10 @@ inverts the differential on the complement of the cycles.  Precomposing it with 
   `CochainComplex.nonempty_homotopyEquiv_homologyComplex_of_projective`: a bounded above
   integer-indexed cochain complex of projectives with projective homology has projective
   cycles that split off the terms and is homotopy equivalent to its homology complex.
+* `HomologicalComplex.fromHomologyComplex`, `HomologicalComplex.quasiIso_fromHomologyComplex` and
+  `HomologicalComplex.XIsoHomologyOfDEqZero_hom_homologyMap_fromHomologyComplex`: the inclusion of
+  the complex of homology objects when the homology splits off the cycles, a quasi-isomorphism
+  inducing the identity on homology.
 * `HomotopyEquiv.ofQuasiIso`: a quasi-isomorphism between two such complexes is a homotopy
   equivalence.
 * `HomologicalComplex.quasiIso_iff_homotopyEquivalences`: between two such complexes, the
@@ -147,6 +158,39 @@ variable [∀ i, K.HasHomology i]
 /-- The complex with the homology objects of `K` as terms and zero differentials. -/
 abbrev homologyComplex : HomologicalComplex C c :=
   graded c fun i ↦ K.homology i
+
+section FromHomologyComplex
+
+variable [∀ i, IsSplitEpi (K.homologyπ i)]
+
+/-- The inclusion `s ≫ ι : Hᵢ ⟶ Kᵢ` of the complex of homology objects, where `s` is the chosen
+section of the projection of the cycles onto the homology.  It depends on the choice of `s`, so it
+need not be natural in `K`. -/
+def fromHomologyComplex : K.homologyComplex ⟶ K :=
+  K.fromGraded fun i ↦ section_ (K.homologyπ i)
+
+/-- The components of the inclusion of the complex of homology objects. -/
+@[simp]
+lemma fromHomologyComplex_f (i : ι) :
+    K.fromHomologyComplex.f i = section_ (K.homologyπ i) ≫ K.iCycles i :=
+  (rfl)
+
+/-- The inclusion of the complex of homology objects is a quasi-isomorphism. -/
+instance quasiIso_fromHomologyComplex : QuasiIso K.fromHomologyComplex :=
+  K.quasiIso_fromGraded _ fun i ↦ by
+    rw [IsSplitEpi.id]
+    infer_instance
+
+/-- The inclusion of the complex of homology objects induces the identity on homology, when the
+homology of a complex with zero differentials is identified with its terms. -/
+@[reassoc]
+lemma XIsoHomologyOfDEqZero_hom_homologyMap_fromHomologyComplex (i : ι) :
+    (K.homologyComplex.XIsoHomologyOfDEqZero i rfl rfl).hom ≫
+      homologyMap K.fromHomologyComplex i = 𝟙 (K.homology i) := by
+  rw [XIsoHomologyOfDEqZero_hom, Category.assoc, homologyπ_naturality, fromHomologyComplex,
+    iCyclesIso_inv_cyclesMap_fromGraded_assoc, IsSplitEpi.id]
+
+end FromHomologyComplex
 
 variable [∀ i, IsSplitMono (K.iCycles i)]
 
@@ -197,29 +241,13 @@ instance isIso_homologyMap_toHomologyComplex (i : ι) :
   exact IsIso.of_isIso_comp_right _ (inv (K.homologyComplex.homologyπ i) ≫
     K.homologyComplex.iCycles i)
 
-namespace Split
-
-/-! ### The inclusion of the homology objects -/
-
-variable [∀ i, IsSplitEpi (K.homologyπ i)]
-
-/-- The inclusion `s ≫ ι : Hᵢ ⟶ Kᵢ`, a chain map since it lands in the cycles. -/
-private def incl : K.homologyComplex ⟶ K where
-  f i := (section_ (K.homologyπ i) : K.homology i ⟶ _) ≫ K.iCycles i
-  comm' i j _ := by simp [homologyComplex]
-
-private lemma incl_toHomologyComplex : incl K ≫ K.toHomologyComplex = 𝟙 _ := by
+/-- The complex of homology objects is a retract of `K` when both the cycles and the homology split
+off. -/
+@[reassoc (attr := simp)]
+lemma fromHomologyComplex_toHomologyComplex [∀ i, IsSplitEpi (K.homologyπ i)] :
+    K.fromHomologyComplex ≫ K.toHomologyComplex = 𝟙 _ := by
   ext i
-  exact (Category.assoc _ _ _).trans
-    ((section_ (K.homologyπ i) ≫= K.iCycles_toHomologyComplex_f i).trans
-      (IsSplitEpi.id (K.homologyπ i)))
-
-private lemma toHomologyComplex_f_incl_f (i : ι) :
-    K.toHomologyComplex.f i ≫ (incl K).f i =
-      retraction (K.iCycles i) ≫ K.homologyπ i ≫ section_ (K.homologyπ i) ≫ K.iCycles i :=
-  Category.assoc _ _ _
-
-end Split
+  simp
 
 end HasZeroMorphisms
 
@@ -330,12 +358,12 @@ private lemma d_htpy {i k : ι} (hik : c.Rel i k) :
     K.d i k ≫ htpy K k i hik = 𝟙 _ - retraction (K.iCycles i) ≫ K.iCycles i := by
   rw [htpy, reassoc_of% d_boundaryPart K i k, toBoundaries_fromBoundaries]
 
-/-- The identity of `K` minus the idempotent `toHomologyComplex ≫ incl` is `d h + h d`.  The term
-`d h` is the component of `Kᵢ` in the complement of the cycles, which vanishes when no differential
-leaves `i`, and `h d` is the component in the boundaries, which vanishes when no differential
-arrives. -/
-private lemma id_sub_toHomologyComplex_incl :
-    𝟙 K - K.toHomologyComplex ≫ incl K = Homotopy.nullHomotopicMap' (htpy K) := by
+/-- The identity of `K` minus the idempotent `toHomologyComplex ≫ fromHomologyComplex` is
+`d h + h d`. The term `d h` is the component of `Kᵢ` in the complement of the cycles, which vanishes
+when no differential leaves `i`, and `h d` is the component in the boundaries, which vanishes when
+no differential arrives. -/
+private lemma id_sub_toHomologyComplex_fromHomologyComplex :
+    𝟙 K - K.toHomologyComplex ≫ K.fromHomologyComplex = Homotopy.nullHomotopicMap' (htpy K) := by
   ext i
   -- with no differential out of `i`, all of `Kᵢ` is cycles, so `r ≫ ι = 𝟙`
   have hZ (hn : ∀ l, ¬c.Rel i l) : retraction (K.iCycles i) ≫ K.iCycles i = 𝟙 _ := by
@@ -346,7 +374,7 @@ private lemma id_sub_toHomologyComplex_incl :
     have := K.isIso_homologyπ (c.prev i) i rfl (K.shape _ _ (hp _))
     rw [IsIso.eq_inv_of_inv_hom_id (IsSplitEpi.id (K.homologyπ i)), IsIso.hom_inv_id]
   simp only [HomologicalComplex.sub_f_apply, HomologicalComplex.id_f, HomologicalComplex.comp_f,
-    toHomologyComplex_f_incl_f]
+    toHomologyComplex_f, fromHomologyComplex_f, Category.assoc]
   by_cases hn : c.Rel i (c.next i) <;> by_cases hp : c.Rel (c.prev i) i
   · rw [Homotopy.nullHomotopicMap'_f hp hn, d_htpy, htpy_d]
     simp only [Preadditive.sub_comp, Preadditive.comp_sub, Category.id_comp, Category.assoc]
@@ -364,12 +392,12 @@ private lemma id_sub_toHomologyComplex_incl :
 differentials. -/
 private def homotopyEquiv : HomotopyEquiv K K.homologyComplex where
   hom := K.toHomologyComplex
-  inv := incl K
+  inv := K.fromHomologyComplex
   homotopyHomInvId :=
     (Homotopy.equivSubZero.symm
-      ((Homotopy.ofEq (id_sub_toHomologyComplex_incl K)).trans
+      ((Homotopy.ofEq (id_sub_toHomologyComplex_fromHomologyComplex K)).trans
         (Homotopy.nullHomotopy' (htpy K)))).symm
-  homotopyInvHomId := Homotopy.ofEq (incl_toHomologyComplex K)
+  homotopyInvHomId := Homotopy.ofEq K.fromHomologyComplex_toHomologyComplex
 
 end Split
 

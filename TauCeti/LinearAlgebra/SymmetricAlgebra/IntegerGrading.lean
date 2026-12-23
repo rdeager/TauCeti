@@ -1,22 +1,26 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: The Tau Ceti contributors, Richard Eager
 -/
 module
 
+public import TauCeti.LinearAlgebra.SymmetricAlgebra.Functoriality
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Grading
 public import TauCeti.Algebra.Category.GradedModuleCat.Idempotent.Head
 public import TauCeti.LinearAlgebra.Graded.ExtendByZero
 public import TauCeti.Algebra.Module.GradedModule.Opposite
+import TauCeti.Algebra.DirectSum.Internal
+import TauCeti.LinearAlgebra.SymmetricAlgebra.Semilinear
 
 /-!
 # The integer grading and augmentation of a symmetric algebra
 
 The total-degree grading is extended by zero to negative integers, so that shifts of free
-modules can be used in the Koszul resolution. For any spanning family, its linear generators
-span the positive ideal of both the algebra and its ordinary opposite. The latter is the
-ideal defining the regular right augmentation module.
+modules can be used in the Koszul resolution. Linear maps induce maps on the integer-graded
+pieces (`TauCeti.SymmetricAlgebra.integerPieceMap`). Surjections induce surjections on each piece.
+For any spanning family, its linear generators span the positive ideal of both the algebra and
+its ordinary opposite. The latter is the ideal defining the regular right augmentation module.
 
 -/
 
@@ -56,6 +60,64 @@ theorem ι_mem_integerPiece_one (v : V) :
   exact ι_mem_homogeneousSubmodule k V v
 
 end Grading
+
+section Map
+
+variable {R M Q : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M] [AddCommMonoid Q]
+  [Module R Q]
+
+/-- The map `Sym M → Sym Q` induced by a linear map preserves integer degrees. -/
+theorem map_mem_integerPiece (p : M →ₗ[R] Q) {d : ℤ} {s : _root_.SymmetricAlgebra R M}
+    (hs : s ∈ integerPiece R M d) : _root_.SymmetricAlgebra.map R p s ∈ integerPiece R Q d := by
+  obtain hd | hd := lt_or_ge d 0
+  · rw [integerPiece, Graded.extendByZero_of_neg _ hd, Submodule.mem_bot] at hs
+    simp [hs]
+  · lift d to ℕ using hd
+    rw [integerPiece_natCast] at hs ⊢
+    exact map_mem_homogeneousSubmodule p hs
+
+/-- A surjection `M → Q` induces surjections on symmetric powers. -/
+theorem exists_mem_integerPiece_map_eq {p : M →ₗ[R] Q} (hp : Function.Surjective p)
+    {d : ℤ} {y : _root_.SymmetricAlgebra R Q} (hy : y ∈ integerPiece R Q d) :
+    ∃ s ∈ integerPiece R M d, _root_.SymmetricAlgebra.map R p s = y := by
+  obtain ⟨s, rfl⟩ := _root_.SymmetricAlgebra.map_surjective R p hp y
+  refine ⟨_, (DirectSum.decompose (integerPiece R M) s d).property, ?_⟩
+  rw [DirectSum.map_decompose_restrict (integerPiece R Q) (integerPiece R M)
+    (_root_.SymmetricAlgebra.map R p) (fun _ _ ↦ map_mem_integerPiece p),
+    DirectSum.decompose_of_mem_same _ hy]
+
+/-- The linear map on the `d`th symmetric powers induced by `p`, extended by zero for `d < 0`. -/
+def integerPieceMap (p : M →ₗ[R] Q) (d : ℤ) : integerPiece R M d →ₗ[R] integerPiece R Q d :=
+  (_root_.SymmetricAlgebra.map R p).toLinearMap.restrict fun _ ↦ map_mem_integerPiece p
+
+/-- The induced map on a piece is the restriction of the map on symmetric algebras. -/
+theorem integerPieceMap_eq_restrict (p : M →ₗ[R] Q) (d : ℤ) :
+    integerPieceMap p d = (_root_.SymmetricAlgebra.map R p).toLinearMap.restrict
+      (fun _ ↦ map_mem_integerPiece (d := d) p) := by
+  rfl
+
+/-- On elements, the induced map agrees with the map on symmetric algebras. -/
+@[simp]
+theorem coe_integerPieceMap (p : M →ₗ[R] Q) (d : ℤ) (s : integerPiece R M d) :
+    (integerPieceMap p d s : _root_.SymmetricAlgebra R Q) = _root_.SymmetricAlgebra.map R p s := by
+  rfl
+
+/-- The identity induces the identity on each symmetric power. -/
+@[simp]
+theorem integerPieceMap_id (d : ℤ) :
+    integerPieceMap (LinearMap.id (R := R) (M := M)) d = LinearMap.id := by
+  ext s
+  simp
+
+/-- The operation of taking a symmetric power preserves composition. -/
+theorem integerPieceMap_comp {V : Type*} [AddCommMonoid V] [Module R V] (p : M →ₗ[R] Q)
+    (q : Q →ₗ[R] V) (d : ℤ) :
+    integerPieceMap (q ∘ₗ p) d = integerPieceMap q d ∘ₗ integerPieceMap p d := by
+  ext s
+  simp only [LinearMap.comp_apply, coe_integerPieceMap, ← _root_.SymmetricAlgebra.map_comp_map,
+    AlgHom.comp_apply]
+
+end Map
 
 variable {k : Type uk} {V : Type uV} [CommRing k] [AddCommMonoid V] [Module k V]
     {I : Type*} (v : I → V) (hv : Submodule.span k (Set.range v) = ⊤)

@@ -337,6 +337,23 @@ theorem extendScalarsAlgebraMapIso_hom_naturality {M N : ModuleCat.{w} R} (φ : 
   rw [← Iso.inv_comp_eq, ← extendScalarsAlgebraMapIso_inv_naturality_assoc, Iso.inv_hom_id,
     Category.comp_id]
 
+/-- Let two linear equivalences identify the scalar extensions of `A` and `B` with `C` and `D`.
+If they intertwine the base change of `f` with `g`, the induced isomorphisms in `ModuleCat`
+intertwine the extension of scalars of `f` with `g`. -/
+@[reassoc]
+theorem extendScalarsAlgebraMapIso_trans_hom_naturality {A B : Type w} {C D : Type (max v w)}
+    [AddCommGroup A] [Module R A] [AddCommGroup B] [Module R B]
+    [AddCommGroup C] [Module S C] [AddCommGroup D] [Module S D]
+    (f : A →ₗ[R] B) (g : C →ₗ[S] D) (e : S ⊗[R] A ≃ₗ[S] C) (e' : S ⊗[R] B ≃ₗ[S] D)
+    (h : ∀ x, e' (f.baseChange S x) = g (e x)) :
+    (extendScalars (algebraMap R S)).map (ofHom f) ≫
+        (extendScalarsAlgebraMapIso (of R B) ≪≫ e'.toModuleIso).hom =
+      (extendScalarsAlgebraMapIso (of R A) ≪≫ e.toModuleIso).hom ≫
+        ofHom g := by
+  simp only [Iso.trans_hom, extendScalarsAlgebraMapIso_hom_naturality_assoc, Category.assoc]
+  rw [cancel_epi]
+  exact hom_ext (LinearMap.ext h)
+
 end AlgebraMap
 
 /-- Morphisms between extensions of scalars along a surjective ring map lift if the

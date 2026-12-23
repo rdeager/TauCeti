@@ -52,6 +52,9 @@ contracting equation constrains.
   side conditions are the `TauCeti.SpecialContraction` fields it carries.
 * `TauCeti.Contraction.homotopyEquiv`: the homotopy equivalence between `L` and `K` underlying a
   contraction.
+* `TauCeti.Contraction.ofHomotopyEquiv`: the contraction given by a homotopy equivalence whose
+  inclusion followed by its projection is the identity.
+* `TauCeti.SpecialContraction.map`: the image of a special contraction under an additive functor.
 
 ## Main results
 
@@ -436,6 +439,77 @@ def refl (K : CochainComplex C ℤ) : SpecialContraction K K where
 @[simp] theorem refl_proj (K : CochainComplex C ℤ) : (refl K).proj = 𝟙 K := (rfl)
 
 @[simp] theorem refl_homotopy (K : CochainComplex C ℤ) : (refl K).homotopy = 0 := (rfl)
+
+end SpecialContraction
+
+/-- A homotopy equivalence `e` with `e.hom ≫ e.inv = 𝟙` is a contraction of its target onto its
+source. -/
+noncomputable def Contraction.ofHomotopyEquiv {K L : CochainComplex C ℤ} (e : HomotopyEquiv L K)
+    (he : e.hom ≫ e.inv = 𝟙 L) : Contraction K L where
+  incl := e.hom
+  proj := e.inv
+  homotopy := -Cochain.ofHomotopy e.homotopyInvHomId
+  incl_comp_proj := he
+  δ_homotopy := by rw [δ_neg, δ_ofHomotopy, neg_sub, Cochain.ofHom_sub]
+
+/-- The inclusion of the contraction given by a homotopy equivalence. -/
+@[simp]
+theorem Contraction.ofHomotopyEquiv_incl {K L : CochainComplex C ℤ} (e : HomotopyEquiv L K)
+    (he : e.hom ≫ e.inv = 𝟙 L) : (ofHomotopyEquiv e he).incl = e.hom :=
+  (rfl)
+
+/-- The projection of the contraction given by a homotopy equivalence. -/
+@[simp]
+theorem Contraction.ofHomotopyEquiv_proj {K L : CochainComplex C ℤ} (e : HomotopyEquiv L K)
+    (he : e.hom ≫ e.inv = 𝟙 L) : (ofHomotopyEquiv e he).proj = e.inv :=
+  (rfl)
+
+/-- The homotopy of the contraction is the negative of the cochain of the homotopy
+from the composite to the identity. -/
+@[simp]
+theorem Contraction.ofHomotopyEquiv_homotopy {K L : CochainComplex C ℤ} (e : HomotopyEquiv L K)
+    (he : e.hom ≫ e.inv = 𝟙 L) :
+    (ofHomotopyEquiv e he).homotopy = -Cochain.ofHomotopy e.homotopyInvHomId :=
+  (rfl)
+
+namespace SpecialContraction
+
+variable {D : Type*} [Category* D] [Preadditive D]
+
+variable {K L : CochainComplex C ℤ} (c : SpecialContraction K L) (F : C ⥤ D) [F.Additive]
+
+/-- **Base change of a contraction.** An additive functor maps a special contraction to a special
+contraction. -/
+noncomputable def map : SpecialContraction ((F.mapHomologicalComplex _).obj K)
+    ((F.mapHomologicalComplex _).obj L) where
+  incl := (F.mapHomologicalComplex _).map c.incl
+  proj := (F.mapHomologicalComplex _).map c.proj
+  homotopy := c.homotopy.map F
+  incl_comp_proj := by rw [← Functor.map_comp, c.incl_comp_proj, CategoryTheory.Functor.map_id]
+  δ_homotopy := by
+    rw [δ_map, c.δ_homotopy, Cochain.map_ofHom, Functor.map_sub, Functor.map_comp,
+      CategoryTheory.Functor.map_id]
+  incl_comp_homotopy := by
+    rw [← Cochain.map_ofHom, ← Cochain.map_comp, c.incl_comp_homotopy, Cochain.map_zero]
+  homotopy_comp_proj := by
+    rw [← Cochain.map_ofHom, ← Cochain.map_comp, c.homotopy_comp_proj, Cochain.map_zero]
+  homotopy_comp_homotopy := by
+    rw [← Cochain.map_comp, c.homotopy_comp_homotopy, Cochain.map_zero]
+
+/-- The inclusion of the image of a special contraction. -/
+@[simp]
+theorem map_incl : (c.map F).incl = (F.mapHomologicalComplex _).map c.incl :=
+  (rfl)
+
+/-- The projection of the image of a special contraction. -/
+@[simp]
+theorem map_proj : (c.map F).proj = (F.mapHomologicalComplex _).map c.proj :=
+  (rfl)
+
+/-- The homotopy of the image of a special contraction. -/
+@[simp]
+theorem map_homotopy : (c.map F).homotopy = c.homotopy.map F :=
+  (rfl)
 
 end SpecialContraction
 

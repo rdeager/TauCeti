@@ -5,12 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Category.GradedModuleCat.Minimal.Basic
 public import TauCeti.Algebra.Category.GradedModuleCat.Resolution
 public import TauCeti.Algebra.Homology.Ext.Projective.Resolution
 public import TauCeti.Algebra.Module.GradedModule.Nakayama.Basic
-import TauCeti.Algebra.Category.GradedModuleCat.Reduction
 import TauCeti.Algebra.Module.Submodule.Map
-import TauCeti.CategoryTheory.EpiMono
 
 /-!
 # Ext and uniqueness of minimal graded resolutions
@@ -30,11 +29,11 @@ resolutions.
 any supply of minimal projective surjections that is stable under passing to kernels.
 
 When the terms of a minimal resolution have gradings bounded below, any chain endomorphism
-homotopic to the identity is an isomorphism by
-`GradedModuleCat.isIso_of_sub_id_mem_positive_smul_top` (each component is congruent to the identity
-modulo `A₊`). Consequently, any two minimal graded projective resolutions with bounded-below terms
-— in particular, with finitely generated terms over a nonnegatively graded algebra — are isomorphic
-as chain complexes and term-by-term in `GradedModuleCat`
+homotopic to the identity is an isomorphism, by the case of an arbitrary minimal complex
+(`HomologicalComplex.IsGradedMinimal.isIso_of_homotopy_id`). Consequently, any two minimal graded
+projective resolutions with bounded-below terms — in particular, with finitely generated terms over
+a nonnegatively graded algebra — are isomorphic as chain complexes and term-by-term in
+`GradedModuleCat`
 (`GradedProjectiveResolution.IsMinimal.isoOfMinimal`,
 `GradedProjectiveResolution.IsMinimal.termObjIso`).
 
@@ -141,57 +140,32 @@ theorem exists_isMinimal_of_forall_cover (S T : GradedModuleCat.{v} 𝒜 → Pro
 
 variable [DirectSum.Decomposition 𝒜]
 
-private theorem IsMinimal.complex_d_apply_mem (hr : r.IsMinimal) (i j : ℕ)
-    (x : r.toProjectiveResolution.complex.X i) :
-    (r.toProjectiveResolution.complex.d i j).hom x ∈
-      (⨆ (m : ℤ) (_ : 0 < m), 𝒜 m) •
-        (⊤ : Submodule k (r.toProjectiveResolution.complex.X j)) := by
-  by_cases hij : (ComplexShape.down ℕ).Rel i j
-  · obtain rfl : j + 1 = i := hij
-    rw [r.toProjectiveResolution_complex_d, GradedModuleCat.hom_comp, GradedModuleCat.hom_comp,
-      LinearMap.comp_apply, LinearMap.comp_apply]
-    exact Submodule.map_mem_smul_top _ (r.toProjectiveResolutionXIso j).inv.hom
-      (isMinimal_iff.mp hr j _)
-  · rw [r.toProjectiveResolution.complex.shape i j hij, GradedModuleCat.hom_zero,
-      LinearMap.zero_apply]
-    exact Submodule.zero_mem _
+/-- The chain complex of a minimal graded projective resolution is minimal. -/
+theorem IsMinimal.isGradedMinimal_complex (hr : r.IsMinimal) :
+    r.toProjectiveResolution.complex.IsGradedMinimal := by
+  refine HomologicalComplex.isGradedMinimal_iff_forall_rel.mpr fun i j hij x ↦ ?_
+  obtain rfl : j + 1 = i := hij
+  rw [r.toProjectiveResolution_complex_d, GradedModuleCat.hom_comp, GradedModuleCat.hom_comp,
+    LinearMap.comp_apply, LinearMap.comp_apply]
+  exact Submodule.map_mem_smul_top _ (r.toProjectiveResolutionXIso j).inv.hom
+    (isMinimal_iff.mp hr j _)
 
-/-- Homotopic chain maps between minimal graded projective resolutions agree modulo `A₊` in every
-homological degree. -/
-theorem IsMinimal.sub_mem_of_homotopy {r₂ : GradedProjectiveResolution.{uk, uA, v, v} 𝒜 N.grading}
-    (hr₁ : r.IsMinimal) (hr₂ : r₂.IsMinimal)
-    {f g : r.toProjectiveResolution.complex ⟶ r₂.toProjectiveResolution.complex}
-    (h : Homotopy f g) (n : ℕ) (x : r.toProjectiveResolution.complex.X n) :
-    (f.f n).hom x - (g.f n).hom x ∈
-      (⨆ (m : ℤ) (_ : 0 < m), 𝒜 m) •
-        (⊤ : Submodule k (r₂.toProjectiveResolution.complex.X n)) := by
-  have hd := hr₁.complex_d_apply_mem n ((ComplexShape.down ℕ).next n) x
-  have hm := Submodule.map_mem_smul_top _
-    (h.hom ((ComplexShape.down ℕ).next n) n).hom hd
-  have hp := hr₂.complex_d_apply_mem ((ComplexShape.down ℕ).prev n) n
-    ((h.hom n ((ComplexShape.down ℕ).prev n)).hom x)
-  have he := congrArg (fun a : r.toProjectiveResolution.complex.X n ⟶
-      r₂.toProjectiveResolution.complex.X n ↦ a.hom x) (h.comm n)
-  simp only [dNext, prevD, AddMonoidHom.mk'_apply,
-    GradedModuleCat.hom_add, GradedModuleCat.hom_comp, LinearMap.add_apply,
-    LinearMap.comp_apply] at he
-  rw [he, add_sub_cancel_right]
-  exact add_mem hm hp
+/-- The terms of the chain complex of a graded projective resolution are bounded below when those of
+the resolution are. -/
+private theorem exists_complex_piece_eq_bot (hb : ∀ n, ∃ b : ℤ, ∀ p < b, (r.grading n).piece p = ⊥)
+    (n : ℕ) : ∃ b : ℤ, ∀ p < b, (r.toProjectiveResolution.complex.X n).grading.piece p = ⊥ := by
+  obtain ⟨b, hbn⟩ := hb n
+  exact ⟨b, fun p hp ↦ GradedModuleCat.piece_eq_bot_of_surjective
+    (r.toProjectiveResolutionXIso n).inv
+    ((GradedModuleCat.epi_iff_surjective _).mp inferInstance) p (hbn p hp)⟩
 
 /-- A chain endomorphism homotopic to the identity on a minimal graded projective resolution with
 bounded-below terms is an isomorphism. -/
 theorem IsMinimal.isIso_of_homotopy_id (hr : r.IsMinimal)
     (hb : ∀ n, ∃ b : ℤ, ∀ p < b, (r.grading n).piece p = ⊥)
     {f : r.toProjectiveResolution.complex ⟶ r.toProjectiveResolution.complex}
-    (h : Homotopy f (𝟙 _)) : IsIso f := by
-  have (n : ℕ) : IsIso (f.f n) := by
-    obtain ⟨b, hbn⟩ := hb n
-    have hbn' : ∀ p < b, (r.toProjectiveResolution.complex.X n).grading.piece p = ⊥ :=
-      fun p hp ↦ GradedModuleCat.piece_eq_bot_of_surjective (r.toProjectiveResolutionXIso n).inv
-        ((GradedModuleCat.epi_iff_surjective _).mp inferInstance) p (hbn p hp)
-    exact GradedModuleCat.isIso_of_sub_id_mem_positive_smul_top hbn' fun x ↦ by
-      simpa using hr.sub_mem_of_homotopy hr h n x
-  exact HomologicalComplex.Hom.isIso_of_components f
+    (h : Homotopy f (𝟙 _)) : IsIso f :=
+  hr.isGradedMinimal_complex.isIso_of_homotopy_id (exists_complex_piece_eq_bot hb) h
 
 /-- Any chain homotopy equivalence between minimal graded projective resolutions with
 bounded-below terms is an isomorphism on its forward chain map. -/
@@ -202,8 +176,8 @@ theorem IsMinimal.isIso_hom_of_homotopyEquiv
     (hb₂ : ∀ n, ∃ b : ℤ, ∀ p < b, (r₂.grading n).piece p = ⊥)
     (e : HomotopyEquiv r.toProjectiveResolution.complex r₂.toProjectiveResolution.complex) :
     IsIso e.hom :=
-  IsIso.of_isIso_comp_of_isIso_comp (hr₂.isIso_of_homotopy_id hb₂ e.homotopyInvHomId)
-    (hr₁.isIso_of_homotopy_id hb₁ e.homotopyHomInvId)
+  hr₁.isGradedMinimal_complex.isIso_hom_of_homotopyEquiv hr₂.isGradedMinimal_complex
+    (exists_complex_piece_eq_bot hb₁) (exists_complex_piece_eq_bot hb₂) e
 
 /-- **Uniqueness of minimal graded projective resolutions.** Any two minimal graded projective
 resolutions of `M` whose terms have bounded-below gradings are isomorphic as chain complexes in

@@ -9,7 +9,7 @@ public import TauCeti.Algebra.Category.GradedModuleCat.Concentrated
 public import TauCeti.Algebra.Category.GradedModuleCat.Free
 public import TauCeti.Algebra.Category.GradedModuleCat.Idempotent.Head
 public import TauCeti.Algebra.Category.GradedModuleCat.LinearResolution.Basic
-public import TauCeti.Algebra.Category.GradedModuleCat.MinimalResolution
+public import TauCeti.Algebra.Category.GradedModuleCat.Minimal.Resolution
 public import TauCeti.Algebra.Module.GradedModule.Polynomial
 
 /-!

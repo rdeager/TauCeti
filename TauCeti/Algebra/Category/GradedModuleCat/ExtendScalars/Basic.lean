@@ -7,7 +7,10 @@ module
 
 public import Mathlib.LinearAlgebra.TensorProduct.Tower
 public import TauCeti.Algebra.Category.GradedModuleCat.Monoidal
+public import TauCeti.Algebra.Category.GradedModuleCat.Projective
 public import TauCeti.Algebra.Category.GradedModuleCat.RestrictScalars
+import Mathlib.LinearAlgebra.TensorProduct.Projective
+import TauCeti.Algebra.Module.Submodule.Map
 
 /-!
 # Extension of scalars of graded modules
@@ -48,9 +51,13 @@ of degree two to `1`, is not graded and is not covered here.
 
 ## Main results
 
+* `TauCeti.GradedModuleCat.extendScalars_hom_apply_mem_positive_smul_top`: graded maps between
+  extended modules in disjoint degrees.
 * `TauCeti.GradedModuleCat.tmul_mem_extendScalarsObj_piece`: `b ⊗ₜ m` has degree `|b| + |m|`.
 * `TauCeti.GradedModuleCat.extendScalarsObj_piece_eq_bot_of_lt`: extension to a nonnegatively
   graded algebra preserves a lower bound on degrees.
+* `TauCeti.GradedModuleCat.projective_extendScalars_obj`: if `M` is projective over `A`, then
+  `B ⊗[A] M` is projective as a graded `B`-module.
 * `TauCeti.GradedModuleCat.extendScalars_hom_ext`: morphisms out of `B ⊗[A] M` are determined
   by their values on the tensors `1 ⊗ₜ m`.
 * `TauCeti.GradedModuleCat.mem_extendScalarsObj_shiftObj_piece_iff`: shifting `M` by `n` shifts
@@ -179,6 +186,13 @@ noncomputable def extendScalars : GradedModuleCat.{v} 𝒜 ⥤ GradedModuleCat.{
 theorem extendScalars_obj : (extendScalars hf).obj M = extendScalarsObj hf M :=
   (rfl)
 
+/-- Extension of scalars of a graded module that is projective over `A` is projective. -/
+theorem projective_extendScalars_obj (P : GradedModuleCat.{v} 𝒜) [Module.Projective A P] :
+    Projective ((extendScalars hf).obj P) :=
+  have : Module.Projective B (extendScalarsObj hf P) :=
+    inferInstanceAs (Module.Projective B (B ⊗[A] P))
+  projective_of_module_projective (P := extendScalarsObj hf P)
+
 /-- Extension of scalars acts on morphisms by `LinearMap.baseChange`. -/
 theorem extendScalars_map_hom {M N : GradedModuleCat.{v} 𝒜} (g : M ⟶ N) :
     ((extendScalars hf).map g).hom = g.hom.baseChange B :=
@@ -207,6 +221,42 @@ instance : (extendScalars.{v} hf).Additive where
 
 instance : (extendScalars.{v} hf).Linear k where
   map_smul := by intros; ext; simp [tmul_smul]
+
+/-- If `B` vanishes in negative degrees and `P` in degree `d`, the piece of degree `d` of
+`B ⊗[A] P` lies in `B₊ (B ⊗[A] P)`. -/
+theorem extendScalarsObj_piece_le_positive_smul_top (hℬ : ∀ i < 0, ℬ i = ⊥)
+    {P : GradedModuleCat.{v} 𝒜} {d : ℤ} (hd : P.grading.piece d = ⊥) :
+    (extendScalarsObj hf P).grading.piece d ≤
+      (⨆ (m : ℤ) (_ : 0 < m), ℬ m) • (⊤ : Submodule k (B ⊗[A] P)) := by
+  refine extendScalarsObj_piece_le_of_add_eq hf P fun p q hpq b hb m hm ↦ ?_
+  obtain hp | rfl | hp := lt_trichotomy p 0
+  · obtain rfl : b = 0 := by simpa [hℬ p hp] using hb
+    simp
+  · obtain rfl : q = d := by omega
+    obtain rfl : m = 0 := by simpa [hd] using hm
+    simp
+  · have h : b ⊗ₜ[A] m = b • ((1 : B) ⊗ₜ[A] m) := by simp [TensorProduct.smul_tmul']
+    rw [h]
+    exact Submodule.smul_mem_smul (Submodule.mem_iSup_of_mem p (Submodule.mem_iSup_of_mem hp hb))
+      Submodule.mem_top
+
+/-- **Graded maps between extended modules in disjoint degrees.** Let `B` vanish in negative
+degrees. If the graded `A`-modules `P` and `P'` have no common degree, every graded map
+`B ⊗[A] P ⟶ B ⊗[A] P'` takes values in `B₊ (B ⊗[A] P')`. -/
+theorem extendScalars_hom_apply_mem_positive_smul_top (hℬ : ∀ i < 0, ℬ i = ⊥)
+    {P P' : GradedModuleCat.{v} 𝒜} (h : ∀ d, P.grading.piece d = ⊥ ∨ P'.grading.piece d = ⊥)
+    (f : (extendScalars hf).obj P ⟶ (extendScalars hf).obj P') (x : (extendScalars hf).obj P) :
+    f.hom x ∈ (⨆ (m : ℤ) (_ : 0 < m), ℬ m) •
+      (⊤ : Submodule k ((extendScalars hf).obj P')) := by
+  -- In each degree either the source or the target piece lies in the positive-degree action.
+  induction x using DirectSum.Decomposition.inductionOn (extendScalarsObj hf P).grading.piece with
+  | zero => simp
+  | add y z hy hz => rw [map_add]; exact add_mem hy hz
+  | @homogeneous d x =>
+    obtain hd | hd := h d
+    · exact Submodule.map_mem_smul_top _ f.hom
+        (extendScalarsObj_piece_le_positive_smul_top hf hℬ hd x.property)
+    · exact extendScalarsObj_piece_le_positive_smul_top hf hℬ hd (map_mem f x.property)
 
 section Shift
 
